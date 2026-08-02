@@ -144,6 +144,21 @@ export default function App() {
     }, 400);
   }, []);
 
+  // Lưu ngay, không debounce — cho hành động rõ ràng (nút Lưu nháp, sau khi đăng)
+  const saveDraftNow = useCallback(
+    async (next: Draft) => {
+      const stamped = { ...next, updatedAt: Date.now() };
+      setDrafts((ds) => ds.map((d) => (d.id === stamped.id ? stamped : d)));
+      window.clearTimeout(saveTimer.current);
+      try {
+        await store.saveDraft(stamped);
+      } catch {
+        showToast('Không lưu được nháp vào IndexedDB', true);
+      }
+    },
+    [showToast],
+  );
+
   const removeDraft = useCallback(async (id: string) => {
     await store.deleteDraft(id);
     setDrafts((ds) => ds.filter((d) => d.id !== id));
@@ -185,6 +200,7 @@ export default function App() {
           connected={!!auth}
           onBack={() => setOpenId(null)}
           onChange={updateDraft}
+          onSaveNow={saveDraftNow}
           onRefreshBoards={refreshBoards}
           onToast={showToast}
         />

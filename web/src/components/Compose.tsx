@@ -17,6 +17,7 @@ interface ComposeProps {
   connected: boolean;
   onBack: () => void;
   onChange: (d: Draft) => void;
+  onSaveNow: (d: Draft) => Promise<void>;
   onRefreshBoards: (manual?: boolean) => Promise<void>;
   onToast: (text: string, error?: boolean) => void;
 }
@@ -38,6 +39,7 @@ export default function Compose({
   connected,
   onBack,
   onChange,
+  onSaveNow,
   onRefreshBoards,
   onToast,
 }: ComposeProps) {
@@ -127,13 +129,21 @@ export default function Compose({
         imagesBase64,
       });
       setResult(res);
-      onChange({ ...draft, boardId, boardName, isNewBoard: false, publishedPinId: res.id });
+      // Pin đã lên Pinterest — trạng thái "đã đăng" phải nằm chắc trong IndexedDB
+      await onSaveNow({ ...draft, boardId, boardName, isNewBoard: false, publishedPinId: res.id });
       onToast(`Đã đăng pin — ${res.status}, id ${res.id}`);
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Đăng pin thất bại', true);
     } finally {
       setPublishing(false);
     }
+  }
+
+  async function saveAndBack() {
+    // Ghi IndexedDB ngay (autosave khi gõ có debounce 400ms — nút bấm thì không được đợi)
+    await onSaveNow({ ...draft });
+    onToast('Đã lưu nháp');
+    onBack();
   }
 
   async function copy() {
@@ -152,10 +162,6 @@ export default function Compose({
           ← Nháp
         </button>
         <h2 className={s.heading}>Soạn pin</h2>
-        <span className={s.spacer} />
-        <button type="button" className="btn btn-primary" onClick={generate} disabled={generating}>
-          {generating ? 'Gemini đang viết…' : '✦ Gemini viết nội dung'}
-        </button>
       </div>
 
       {!connected && (
@@ -203,6 +209,14 @@ export default function Compose({
                 e.target.value = '';
               }}
             />
+          </div>
+
+          {/* Bước 2 của flow: up hình xong thì gen nội dung, rồi mới sửa tay */}
+          <div className={s.genRow}>
+            <button type="button" className="btn btn-primary" onClick={generate} disabled={generating}>
+              {generating ? 'Gemini đang viết…' : '✦ Gemini viết nội dung'}
+            </button>
+            <p className={s.genHint}>Gemini đọc ảnh rồi tự viết tiêu đề, description, alt text và chọn board.</p>
           </div>
 
           <div className={s.form}>
@@ -276,7 +290,10 @@ export default function Compose({
             <button type="button" className="btn btn-primary" onClick={publish} disabled={publishing}>
               {publishing ? 'Đang đăng…' : 'Đăng pin'}
             </button>
-            <button type="button" className="btn" onClick={copy}>
+            <button type="button" className="btn" onClick={() => void saveAndBack()}>
+              Lưu nháp
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={copy}>
               Copy nội dung
             </button>
             {draft.publishedPinId && !result && (
