@@ -1,0 +1,151 @@
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 16px 80px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.heading {
+  font-size: 22px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.notice {
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0 0 16px;
+}
+
+.grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Dải ảnh contact sheet: nền card, ảnh viền cứng, nhãn số mono */
+.sheet {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.frame {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.frameImg {
+  height: 112px;
+  width: auto;
+  max-width: 180px;
+  object-fit: cover;
+  display: block;
+  border: 1px solid var(--ink);
+  background: #fff;
+  padding: 3px;
+}
+
+.frameIndex {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: var(--ink);
+  color: #fff;
+  padding: 1px 5px;
+}
+
+.frameRemove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  background: var(--card);
+  font-size: 13px;
+  line-height: 1;
+  padding: 0;
+}
+
+.addTile {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 120px;
+  border: 2px dashed var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 26px;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 18px;
+}
+
+.published {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.result {
+  margin-top: 16px;
+  border: 1px solid var(--cobalt);
+  background: var(--card);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.resultCode {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cobalt);
+  overflow-wrap: anywhere;
+}
+
+.resultNote {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+}

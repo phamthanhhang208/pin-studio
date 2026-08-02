@@ -1,0 +1,25 @@
+# Pin Studio Worker — OAuth + proxy Pinterest API v5
+#
+# Trước khi deploy:
+#   1. wrangler kv namespace create TOKENS   → điền id vào dưới
+#   2. wrangler secret put PINTEREST_APP_SECRET
+#   3. Sửa PINTEREST_APP_ID và APP_URL trong [vars]
+#   4. Khai redirect URI ở developers.pinterest.com:
+#      https://<worker-của-bạn>.workers.dev/oauth/callback
+
+name = "pin-studio-worker"
+main = "src/index.ts"
+compatibility_date = "2026-07-01"
+
+kv_namespaces = [
+  { binding = "TOKENS", id = "THAY_BANG_KV_NAMESPACE_ID" }
+]
+
+[vars]
+# app_id là public, không phải secret. app_secret thì bắt buộc đi qua `wrangler secret put`.
+PINTEREST_APP_ID = "THAY_BANG_APP_ID"
+# Origin của web app (không có dấu / cuối) — dùng cho redirect sau OAuth và CORS.
+APP_URL = "http://localhost:5173"
+
+[observability]
+enabled = true

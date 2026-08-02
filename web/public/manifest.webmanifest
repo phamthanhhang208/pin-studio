@@ -1,0 +1,22 @@
+{
+  "name": "Pin Studio",
+  "short_name": "Pin Studio",
+  "description": "Thả ảnh → Gemini viết nội dung → đăng pin Pinterest",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#DDE2DA",
+  "theme_color": "#DDE2DA",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [{ "name": "images", "accept": ["image/jpeg", "image/png", "image/webp", "image/gif"] }]
+    }
+  }
+}

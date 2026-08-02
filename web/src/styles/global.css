@@ -1,0 +1,211 @@
+/* Design token — §5 handoff, giữ nguyên giá trị */
+:root {
+  --ink: #16191b;
+  --ground: #dde2da;
+  --card: #fbfbf9;
+  --line: #c6cec3;
+  --plum: #4a2c46;
+  --cobalt: #2743c4;
+  --muted: #6e766c;
+  --warn: #b4451f;
+
+  --font-display: 'Bricolage Grotesque', 'Inter', sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: var(--ink);
+}
+
+a {
+  color: var(--cobalt);
+}
+
+/* Focus ring phải nhìn thấy được — không tắt outline */
+:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* --- nút dùng chung --- */
+
+.btn {
+  border: 1px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* CTA: cobalt + đổ bóng cứng plum — chữ ký thị giác của app */
+.btn-primary {
+  background: var(--cobalt);
+  color: #fff;
+  border-color: var(--cobalt);
+  box-shadow: 3px 3px 0 var(--plum);
+}
+
+.btn-primary:not(:disabled):active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--plum);
+}
+
+.btn-ghost {
+  border-color: var(--line);
+  background: transparent;
+}
+
+.btn-danger {
+  border-color: var(--warn);
+  color: var(--warn);
+  background: transparent;
+}
+
+/* --- field dùng chung --- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field > label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.field input,
+.field textarea,
+.field select {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--card);
+  min-width: 0;
+  width: 100%;
+}
+
+.field textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+/* --- đếm ký tự: đỏ khi vượt 92% giới hạn --- */
+
+.counter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.counter-warn {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.counter-over {
+  color: #fff;
+  background: var(--warn);
+  padding: 0 5px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+/* --- linh tinh dùng chung --- */
+
+.badge-plum {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--plum);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.toast {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 50;
+  max-width: min(90vw, 480px);
+  box-shadow: 3px 3px 0 var(--plum);
+}
+
+.toast-error {
+  background: var(--warn);
+}

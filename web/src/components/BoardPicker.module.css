@@ -1,0 +1,9 @@
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.row select {
+  flex: 1;
+}
