@@ -33,7 +33,7 @@
 .grid {
   display: grid;
   gap: 24px;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 272px;
   align-items: start;
 }
 
