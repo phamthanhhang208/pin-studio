@@ -63,6 +63,9 @@ export default function Home({
     }
   }
 
+  const pending = drafts.filter((d) => !d.publishedPinId);
+  const published = drafts.filter((d) => d.publishedPinId);
+
   return (
     <div className={s.wrap}>
       <header className={s.header}>
@@ -178,48 +181,67 @@ export default function Home({
         </p>
       )}
 
-      <h2 className={s.sectionTitle}>Nháp ({drafts.length})</h2>
-      {drafts.length === 0 ? (
+      <h2 className={s.sectionTitle}>Nháp ({pending.length})</h2>
+      {pending.length === 0 ? (
         <p className={s.empty}>Chưa có bản nháp nào. Thả ảnh vào để bắt đầu.</p>
       ) : (
-        <div className={s.cards}>
-          {drafts.map((d) => (
-            <article key={d.id} className={s.card}>
-              {d.images[0] ? (
-                <BlobImg blob={d.images[0].blob} alt={d.altText || d.title || 'Ảnh nháp'} className={s.thumb} />
-              ) : (
-                <div className={s.thumbEmpty}>—</div>
-              )}
-              <div className={s.cardBody}>
-                <p className={s.cardTitle}>{d.title || '(chưa có tiêu đề)'}</p>
-                <p className={s.cardMeta}>
-                  <span>{d.images.length} ảnh</span>
-                  <span>·</span>
-                  <span>{timeFmt.format(d.updatedAt)}</span>
-                  {d.publishedPinId && <span className="badge-plum">đã đăng</span>}
-                </p>
-              </div>
-              <div className={s.cardActions}>
-                <button type="button" className="btn" onClick={() => onOpenDraft(d.id)}>
-                  Mở
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={() => void copy(d)}>
-                  Copy nội dung
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={() => {
-                    if (window.confirm('Xoá bản nháp này?')) onDeleteDraft(d.id);
-                  }}
-                >
-                  Xoá
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
+        <div className={s.cards}>{pending.map(renderCard)}</div>
+      )}
+
+      {published.length > 0 && (
+        <>
+          <h2 className={s.sectionTitle}>Đã đăng ({published.length})</h2>
+          <div className={s.cards}>{published.map(renderCard)}</div>
+        </>
       )}
     </div>
   );
+
+  function renderCard(d: Draft) {
+    return (
+      <article key={d.id} className={s.card}>
+        {d.images[0] ? (
+          <BlobImg blob={d.images[0].blob} alt={d.altText || d.title || 'Ảnh nháp'} className={s.thumb} />
+        ) : (
+          <div className={s.thumbEmpty}>—</div>
+        )}
+        <div className={s.cardBody}>
+          <p className={s.cardTitle}>{d.title || '(chưa có tiêu đề)'}</p>
+          <p className={s.cardMeta}>
+            <span>{d.images.length} ảnh</span>
+            <span>·</span>
+            <span>{timeFmt.format(d.updatedAt)}</span>
+          </p>
+        </div>
+        <div className={s.cardActions}>
+          <button type="button" className="btn" onClick={() => onOpenDraft(d.id)}>
+            Mở
+          </button>
+          {d.publishedPinId && (
+            <a
+              className="btn btn-ghost"
+              href={`https://www.pinterest.com/pin/${d.publishedPinId}/`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Mở pin ↗
+            </a>
+          )}
+          <button type="button" className="btn btn-ghost" onClick={() => void copy(d)}>
+            Copy nội dung
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => {
+              if (window.confirm(d.publishedPinId ? 'Xoá bản ghi này? (Pin trên Pinterest không bị xoá)' : 'Xoá bản nháp này?'))
+                onDeleteDraft(d.id);
+            }}
+          >
+            Xoá
+          </button>
+        </div>
+      </article>
+    );
+  }
 }

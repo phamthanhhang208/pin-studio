@@ -109,6 +109,13 @@ a {
   background: transparent;
 }
 
+/* .btn dùng được cho cả <a> (ví dụ link mở pin) */
+a.btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
 .btn-danger {
   border-color: var(--warn);
   color: var(--warn);
