@@ -1,0 +1,56 @@
+.gate {
+  max-width: 380px;
+  margin: 0 auto;
+  padding: 64px 24px;
+  text-align: center;
+}
+
+.title {
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  margin: 16px 0 6px;
+}
+
+.sub {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0 0 26px;
+}
+
+.worker {
+  display: block;
+  text-align: left;
+  margin-bottom: 4px;
+}
+
+.worker > span {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.skip {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  margin-top: 18px;
+  padding: 4px;
+}
+
+.skip:hover {
+  color: var(--ink);
+}
+
+.note {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 26px;
+  line-height: 1.6;
+}
+
+.note code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}

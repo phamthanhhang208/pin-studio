@@ -3,53 +3,62 @@
 
 import { blobToResizedBase64, GEMINI_JPEG_QUALITY, GEMINI_MAX_DIM } from './images';
 import { getSettings } from './storage';
+import type { Board } from './types';
 import { LIMITS } from './types';
 
 export interface GeminiDraft {
   title: string;
   description: string;
   alt_text: string;
+  keywords: string[];
   board_name: string;
   is_new_board: boolean;
+  new_board_desc?: string;
+  board_reason?: string;
 }
 
 // Hợp đồng với UI — chỉnh prompt thoải mái nhưng giữ nguyên schema này.
 export const responseSchema = {
   type: 'OBJECT',
   properties: {
-    title: { type: 'STRING', description: `Tiêu đề pin, tối đa ${LIMITS.title} ký tự` },
-    description: {
-      type: 'STRING',
-      description: `Văn xuôi có keyword, tối đa ${LIMITS.description} ký tự, không hashtag`,
-    },
-    alt_text: { type: 'STRING', description: `Mô tả hình ảnh cho screen reader, tối đa ${LIMITS.altText} ký tự` },
-    board_name: { type: 'STRING', description: 'Tên board được chọn từ danh sách, hoặc tên board mới đề xuất' },
-    is_new_board: { type: 'BOOLEAN', description: 'true nếu board_name là board mới cần tạo' },
+    title: { type: 'STRING' },
+    description: { type: 'STRING' },
+    alt_text: { type: 'STRING' },
+    keywords: { type: 'ARRAY', items: { type: 'STRING' } },
+    board_name: { type: 'STRING' },
+    is_new_board: { type: 'BOOLEAN' },
+    new_board_desc: { type: 'STRING' },
+    board_reason: { type: 'STRING' },
   },
-  required: ['title', 'description', 'alt_text', 'board_name', 'is_new_board'],
-  propertyOrdering: ['title', 'description', 'alt_text', 'board_name', 'is_new_board'],
+  required: ['title', 'description', 'alt_text', 'keywords', 'board_name', 'is_new_board', 'board_reason'],
 } as const;
 
-export function buildPrompt(boardNames: string[]): string {
-  const boardList = boardNames.length ? boardNames.map((b) => `- ${b}`).join('\n') : '(chưa có board nào)';
-  return `Bạn viết nội dung Pinterest cho một pin gồm 1–5 ảnh (nhiều ảnh = carousel, coi tất cả là một chủ đề chung).
+export function buildPrompt(boards: Board[], note: string): string {
+  const boardList = boards.length
+    ? boards.map((b) => `- ${b.name}: ${b.description ?? ''}`).join('\n')
+    : '(chưa có board nào)';
+  return `Bạn đang soạn nội dung cho một pin trên Pinterest. Pinterest là công cụ tìm kiếm bằng hình ảnh — nội dung phải tối ưu cho search.
 
-Trả về JSON đúng schema. Quy tắc:
+Các ảnh dưới đây thuộc CÙNG MỘT pin (carousel). Viết một bộ nội dung chung cho cả nhóm.
 
-- title: tối đa ${LIMITS.title} ký tự. Cụ thể và tìm kiếm được — nêu rõ chủ thể, phong cách hoặc mục đích dùng. Không giật tít, không emoji, không VIẾT HOA TOÀN BỘ.
-- description: 300–700 ký tự văn xuôi tự nhiên. Lồng vào những từ người ta thực sự gõ khi tìm ảnh kiểu này: chủ thể, phong cách, màu sắc, chất liệu, dịp, địa điểm. Pinterest đọc description như văn bản search, nên viết thành câu trôi chảy — tuyệt đối không hashtag, không liệt kê, không gạch đầu dòng.
-- alt_text: tối đa ${LIMITS.altText} ký tự. Mô tả trung thực những gì có trong ảnh cho người dùng screen reader: chủ thể, bố cục, màu sắc, bối cảnh. Không dùng ngôn ngữ quảng cáo.
-- Board hiện có:
+Board hiện có:
 ${boardList}
-  Nếu có board phù hợp rõ ràng: trả về tên đúng nguyên văn và is_new_board=false. Nếu không board nào hợp: đề xuất tên board mới ngắn gọn (2–4 từ) và is_new_board=true.
-- Ngôn ngữ: viết bằng ngôn ngữ mà người tìm kiếm nội dung này nhiều khả năng dùng nhất; nếu không rõ thì dùng tiếng Việt.`;
+
+Quy tắc:
+- title <= ${LIMITS.title} ký tự, cụ thể, keyword chính nằm ngay đầu câu.
+- description <= ${LIMITS.description} ký tự. Văn xuôi tự nhiên, dệt keyword vào mạch văn. Không liệt kê khô kiểu "a, b, c", không hashtag.
+- alt_text <= ${LIMITS.altText} ký tự, mô tả đúng thứ nhìn thấy, phục vụ screen reader.
+- Chọn board hợp nhất trong danh sách. Chỉ đề xuất board mới (is_new_board = true) khi thật sự không board nào phù hợp, kèm new_board_desc.
+${note.trim() ? `\nGhi chú từ người dùng: ${note.trim()}` : ''}
+
+Chỉ trả về JSON đúng schema.`;
 }
 
-export async function generateDraft(images: Blob[], boardNames: string[]): Promise<GeminiDraft> {
+export async function generateDraft(images: Blob[], boards: Board[], note: string): Promise<GeminiDraft> {
   const { geminiKey, geminiModel } = getSettings();
-  if (!geminiKey.trim()) throw new Error('Chưa nhập Gemini API key trong Cài đặt');
+  if (!geminiKey.trim()) throw new Error('Chưa có Gemini API key — dán vào ô trên header.');
 
-  const parts: unknown[] = [{ text: buildPrompt(boardNames) }];
+  const parts: unknown[] = [{ text: buildPrompt(boards, note) }];
   for (const img of images) {
     parts.push({
       inline_data: {
@@ -68,7 +77,11 @@ export async function generateDraft(images: Blob[], boardNames: string[]): Promi
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ role: 'user', parts }],
-        generationConfig: { responseMimeType: 'application/json', responseSchema },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema,
+          temperature: 0.9,
+        },
       }),
     },
   );
@@ -88,7 +101,7 @@ export async function generateDraft(images: Blob[], boardNames: string[]): Promi
   const data = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
   };
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini không trả về nội dung');
-  return JSON.parse(text) as GeminiDraft;
+  const raw = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  if (!raw) throw new Error('Gemini không trả về nội dung');
+  return JSON.parse(raw.replace(/```json|```/g, '').trim()) as GeminiDraft;
 }

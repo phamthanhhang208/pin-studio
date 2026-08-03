@@ -45,9 +45,21 @@ export const saveDraft = (d: Draft) => withStore<void>('drafts', 'readwrite', (s
 
 export const deleteDraft = (id: string) => withStore<void>('drafts', 'readwrite', (s) => s.delete(id));
 
+// Nháp lưu từ bản cũ có thể thiếu field mới — điền mặc định khi đọc lên.
+function normalizeDraft(d: Partial<Draft>): Draft {
+  const full = d as Draft;
+  return {
+    ...full,
+    note: full.note ?? '',
+    keywords: full.keywords ?? [],
+    newBoardDesc: full.newBoardDesc ?? '',
+    boardReason: full.boardReason ?? '',
+  };
+}
+
 export async function listDrafts(): Promise<Draft[]> {
-  const all = await withStore<Draft[]>('drafts', 'readonly', (s) => s.getAll());
-  return all.sort((a, b) => b.updatedAt - a.updatedAt);
+  const all = await withStore<Partial<Draft>[]>('drafts', 'readonly', (s) => s.getAll());
+  return all.map(normalizeDraft).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 /** Lấy hết ảnh share_target đang chờ (do sw.js cất vào) và dọn sạch inbox. */
@@ -114,4 +126,17 @@ export function getCachedBoards(): Board[] | null {
 
 export function setCachedBoards(boards: Board[]): void {
   localStorage.setItem(LS_BOARDS, JSON.stringify({ boards, fetchedAt: Date.now() }));
+}
+
+// Cờ UI nhỏ (đã ẩn banner, dùng không kết nối…)
+const LS_FLAGS = 'pinstudio.flags';
+
+export function getFlag(name: string): boolean {
+  return readJson<Record<string, boolean>>(LS_FLAGS)?.[name] ?? false;
+}
+
+export function setFlag(name: string, value: boolean): void {
+  const flags = readJson<Record<string, boolean>>(LS_FLAGS) ?? {};
+  flags[name] = value;
+  localStorage.setItem(LS_FLAGS, JSON.stringify(flags));
 }

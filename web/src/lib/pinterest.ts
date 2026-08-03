@@ -96,10 +96,12 @@ export async function listBoards(): Promise<Board[]> {
 }
 
 // POST /v5/boards
-export async function createBoard(name: string): Promise<Board> {
+export async function createBoard(name: string, description?: string): Promise<Board> {
+  const body: Record<string, unknown> = { name };
+  if (description?.trim()) body.description = description.trim();
   const { data } = await api<Board>('/boards', {
     method: 'POST',
-    body: JSON.stringify({ name }),
+    body: JSON.stringify(body),
   });
   return data;
 }

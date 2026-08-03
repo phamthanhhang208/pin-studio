@@ -57,13 +57,15 @@ npm run build    # ra dist/ — deploy lên Cloudflare Pages hoặc host tĩnh b
 
 Deploy xong nhớ trỏ `APP_URL` trong `wrangler.toml` về origin thật rồi deploy lại worker.
 
-### 4. Cấu hình trong app (màn Cài đặt)
+### 4. Cấu hình trong app
 
-- **Worker URL** — `https://<worker>.workers.dev`
-- **Gemini API key** — lấy ở Google AI Studio. **Bắt buộc khoá HTTP referrer** cho key (thêm origin của app); key nằm ở client nên lộ được. Gemini báo 403 = referrer chưa được cho phép, không phải key sai.
-- **Gemini model** — mặc định `gemini-2.5-flash`, đổi được.
+- **Worker URL** — nhập ngay ở màn kết nối đầu tiên (hoặc sửa sau trong panel ⚙ trên header): `https://<worker>.workers.dev`
+- **Gemini API key** — dán vào ô 🔑 trên header. Lấy ở Google AI Studio, **bắt buộc khoá HTTP referrer** cho key (thêm origin của app); key nằm ở client nên lộ được. Gemini báo 403 = referrer chưa được cho phép, không phải key sai.
+- **Gemini model** — trong panel ⚙, mặc định `gemini-2.5-flash`.
 
-Xong thì bấm **Kết nối Pinterest** → consent → quay về app là dùng được. Pin tạo ra lúc này là **sandbox** — đúng thiết kế, không phải bug.
+Bấm **Kết nối Pinterest** → consent → quay về app là dùng được. Chưa deploy worker thì chọn "Dùng không kết nối" — vẫn soạn nháp và copy nội dung được. Pin tạo qua API lúc này là **sandbox** — đúng thiết kế, không phải bug.
+
+Flow soạn pin: **Post mới** → thả 1–5 ảnh vào slot + ghi chú cho Gemini → **Viết nội dung** → màn Xem trước để sửa và chốt board → **Lưu vào danh sách** → về Home bấm **Đăng pin này** trên từng card.
 
 ## Track B — nộp hồ sơ Standard access
 
@@ -74,7 +76,7 @@ Video quay **một mạch không cắt**, đủ 4 bước — app đã bố trí
 1. Bấm **Kết nối Pinterest** trong app → màn consent của Pinterest.
 2. Redirect về app kèm authorization code (thanh URL hiện `/oauth/callback?code=…` trước khi nhảy về app).
 3. Đổi code lấy access token — mở terminal chạy `npx wrangler tail` trước khi quay: worker log `oauth: đổi code lấy token OK` đúng lúc đổi. (DevTools Network tab của trang callback cũng được.)
-4. Đăng một pin — UI in rõ **`POST /v5/pins → 201 Created · pin_id …`** ngay dưới nút Đăng pin, và `wrangler tail` log `POST https://api.pinterest.com/v5/pins → 201`.
+4. Đăng một pin (nút **Đăng pin này** trên card) — toast in rõ **`POST /v5/pins → 201 · pin …`**, card chuyển sang tab Đã đăng với chip `201` + pin id, và `wrangler tail` log `POST https://api.pinterest.com/v5/pins → 201`.
 
 Pin ra sandbox vẫn hợp lệ — reviewer cần thấy call thật, không cần pin public. Hai lý do rớt phổ biến nhất: video không cho thấy phần tích hợp Pinterest, và không quay trọn luồng OAuth.
 

@@ -1,71 +1,98 @@
+import { FolderPlus, Pencil } from 'lucide-react';
+import { useState } from 'react';
 import type { Board } from '../lib/types';
 import s from './BoardPicker.module.css';
 
 const NEW_BOARD = '__new__';
 
-interface BoardPickerProps {
-  boards: Board[];
+export interface BoardChoice {
   boardId: string | null;
   boardName: string;
   isNewBoard: boolean;
-  /** tên board Gemini vừa đề xuất — hiện badge plum */
-  suggested: string | null;
-  onChange: (v: { boardId: string | null; boardName: string; isNewBoard: boolean }) => void;
-  onRefresh: () => void;
+  newBoardDesc: string;
 }
 
-export default function BoardPicker({
-  boards,
-  boardId,
-  boardName,
-  isNewBoard,
-  suggested,
-  onChange,
-  onRefresh,
-}: BoardPickerProps) {
-  const value = isNewBoard ? NEW_BOARD : (boardId ?? '');
+interface BoardPickerProps {
+  boards: Board[];
+  value: BoardChoice;
+  /** Lý do Gemini chọn/đề xuất — chỉ hiển thị */
+  reason: string;
+  onChange: (v: BoardChoice) => void;
+}
+
+export default function BoardPicker({ boards, value, reason, onChange }: BoardPickerProps) {
+  const [editing, setEditing] = useState(false);
+  const { boardId, boardName, isNewBoard, newBoardDesc } = value;
 
   return (
-    <div className="field">
-      <label htmlFor="board-select">
-        Board
-        {suggested && <span className="badge-plum">Gemini đề xuất: {suggested}</span>}
-      </label>
-      <div className={s.row}>
-        <select
-          id="board-select"
-          value={value}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === NEW_BOARD) {
-              onChange({ boardId: null, boardName: isNewBoard ? boardName : '', isNewBoard: true });
-            } else {
-              const board = boards.find((b) => b.id === v);
-              onChange({ boardId: v, boardName: board?.name ?? '', isNewBoard: false });
-            }
-          }}
-        >
-          <option value="" disabled>
-            — chọn board —
-          </option>
-          {boards.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-          <option value={NEW_BOARD}>+ Board mới…</option>
-        </select>
-        <button type="button" className="btn btn-ghost" onClick={onRefresh} title="Tải lại board từ Pinterest">
-          ↻
+    <div className={`${s.box}${isNewBoard ? ` ${s.isNew}` : ''}`}>
+      <div className={s.head}>
+        <span className="lab">
+          {isNewBoard ? (
+            <>
+              <FolderPlus size={12} /> Gemini đề xuất board mới
+            </>
+          ) : (
+            'Board'
+          )}
+        </span>
+        <button type="button" className="btn-icon" onClick={() => setEditing((v) => !v)} aria-label="Sửa board">
+          <Pencil size={13} />
         </button>
       </div>
-      {isNewBoard && (
-        <input
-          aria-label="Tên board mới"
-          placeholder="Tên board mới (tạo lúc đăng pin)"
-          value={boardName}
-          onChange={(e) => onChange({ boardId: null, boardName: e.target.value, isNewBoard: true })}
-        />
+
+      {editing ? (
+        <>
+          <select
+            className="input"
+            aria-label="Chọn board"
+            value={isNewBoard ? NEW_BOARD : (boardId ?? '')}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === NEW_BOARD) {
+                onChange({ ...value, boardId: null, isNewBoard: true });
+              } else {
+                const board = boards.find((b) => b.id === v);
+                onChange({ boardId: v, boardName: board?.name ?? '', isNewBoard: false, newBoardDesc: '' });
+              }
+            }}
+          >
+            <option value="" disabled>
+              — chọn board —
+            </option>
+            {boards.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+                {typeof b.pin_count === 'number' ? ` (${b.pin_count})` : ''}
+              </option>
+            ))}
+            <option value={NEW_BOARD}>+ Tạo board mới…</option>
+          </select>
+          {isNewBoard && (
+            <>
+              <input
+                className="input"
+                value={boardName}
+                placeholder="Tên board"
+                aria-label="Tên board mới"
+                onChange={(e) => onChange({ ...value, boardName: e.target.value })}
+              />
+              <input
+                className="input"
+                value={newBoardDesc}
+                placeholder="Mô tả board — chỗ này ăn keyword rất tốt"
+                aria-label="Mô tả board mới"
+                onChange={(e) => onChange({ ...value, newBoardDesc: e.target.value })}
+              />
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <p className={s.name}>{boardName || '(chưa chọn board)'}</p>
+          {isNewBoard && newBoardDesc && <p className={s.desc}>{newBoardDesc}</p>}
+          {reason && <p className={s.reason}>{reason}</p>}
+        </>
       )}
     </div>
   );

@@ -9,19 +9,29 @@ export interface Draft {
   updatedAt: number;
   /** 1–5 ảnh — trần cứng của carousel Pinterest */
   images: DraftImage[];
+  /** Ghi chú tuỳ chọn đưa vào prompt Gemini */
+  note: string;
+  link: string;
   title: string;
   description: string;
   altText: string;
-  link: string;
+  /** Keyword Gemini đã dệt vào description — chỉ để hiển thị */
+  keywords: string[];
   boardId: string | null;
   boardName: string;
   isNewBoard: boolean;
+  newBoardDesc: string;
+  /** Lý do Gemini chọn/đề xuất board */
+  boardReason: string;
   publishedPinId?: string;
+  publishedAt?: number;
 }
 
 export interface Board {
   id: string;
   name: string;
+  description?: string;
+  pin_count?: number;
   privacy?: string;
 }
 

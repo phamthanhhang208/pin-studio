@@ -1,247 +1,152 @@
-import { useRef, useState } from 'react';
-import { copyDraft } from '../lib/clipboard';
-import type { AuthState, Draft, Settings } from '../lib/types';
+import { Check, Copy, ImageIcon, Loader2, Plus, Send, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import type { Draft } from '../lib/types';
 import { MAX_IMAGES } from '../lib/types';
 import BlobImg from './BlobImg';
 import s from './Home.module.css';
 
 interface HomeProps {
-  settings: Settings;
-  onSaveSettings: (s: Settings) => void;
-  auth: AuthState | null;
-  onConnect: () => void;
-  onDisconnect: () => void;
-  drafts: Draft[];
-  onAddImages: (files: Blob[]) => void;
-  onOpenDraft: (id: string) => void;
-  onDeleteDraft: (id: string) => void;
-  onToast: (text: string, error?: boolean) => void;
+  posts: Draft[];
+  sendingIds: Set<string>;
+  onNew: () => void;
+  onOpen: (id: string) => void;
+  onSubmit: (post: Draft) => void;
+  onDelete: (post: Draft) => void;
+  onCopy: (post: Draft) => void;
 }
 
 const timeFmt = new Intl.DateTimeFormat('vi-VN', {
   day: '2-digit',
   month: '2-digit',
+  year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
 });
 
-export default function Home({
-  settings,
-  onSaveSettings,
-  auth,
-  onConnect,
-  onDisconnect,
-  drafts,
-  onAddImages,
-  onOpenDraft,
-  onDeleteDraft,
-  onToast,
-}: HomeProps) {
-  // Panel cài đặt tự mở khi còn thiếu cấu hình bắt buộc
-  const [showSettings, setShowSettings] = useState(!settings.workerUrl || !settings.geminiKey);
-  const [form, setForm] = useState<Settings>(settings);
-  const [dragOver, setDragOver] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  function handleFiles(list: FileList | null) {
-    if (!list?.length) return;
-    const imgs = Array.from(list).filter((f) => f.type.startsWith('image/'));
-    if (!imgs.length) {
-      onToast('Chỉ nhận file ảnh', true);
-      return;
-    }
-    if (imgs.length > MAX_IMAGES) onToast(`Tối đa ${MAX_IMAGES} ảnh một pin — phần thừa bị bỏ`, true);
-    onAddImages(imgs.slice(0, MAX_IMAGES));
-  }
-
-  async function copy(d: Draft) {
-    try {
-      await copyDraft(d);
-      onToast('Đã copy nội dung — dán vào Pinterest khi đăng tay');
-    } catch {
-      onToast('Không copy được vào clipboard', true);
-    }
-  }
-
-  const pending = drafts.filter((d) => !d.publishedPinId);
-  const published = drafts.filter((d) => d.publishedPinId);
+export default function Home({ posts, sendingIds, onNew, onOpen, onSubmit, onDelete, onCopy }: HomeProps) {
+  const [tab, setTab] = useState<'draft' | 'sent'>('draft');
+  const drafts = posts.filter((p) => !p.publishedPinId);
+  const published = posts.filter((p) => p.publishedPinId);
+  const shown = tab === 'draft' ? drafts : published;
 
   return (
-    <div className={s.wrap}>
-      <header className={s.header}>
-        <h1 className={s.title}>Pin Studio</h1>
-        <span className={s.spacer} />
-        {auth ? (
-          <span className={s.account}>
-            <span className="badge-plum">@{auth.username ?? 'đã kết nối'}</span>
-            <button type="button" className="btn btn-ghost" onClick={onDisconnect}>
-              Ngắt
-            </button>
-          </span>
-        ) : (
-          <button type="button" className="btn btn-primary" onClick={onConnect}>
-            Kết nối Pinterest
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn btn-ghost"
-          aria-expanded={showSettings}
-          onClick={() => setShowSettings((v) => !v)}
-        >
-          Cài đặt
-        </button>
-      </header>
-
-      {showSettings && (
-        <section className={s.settings} aria-label="Cài đặt">
-          <div className={s.settingsGrid}>
-            <div className="field">
-              <label htmlFor="set-worker">Worker URL</label>
-              <input
-                id="set-worker"
-                type="url"
-                placeholder="https://pin-studio-worker.….workers.dev"
-                value={form.workerUrl}
-                onChange={(e) => setForm({ ...form, workerUrl: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="set-gemini">Gemini API key</label>
-              <input
-                id="set-gemini"
-                type="password"
-                placeholder="AIza…"
-                value={form.geminiKey}
-                onChange={(e) => setForm({ ...form, geminiKey: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="set-model">Gemini model</label>
-              <input
-                id="set-model"
-                value={form.geminiModel}
-                onChange={(e) => setForm({ ...form, geminiModel: e.target.value })}
-              />
-            </div>
-          </div>
-          <p className={s.hint}>
-            Key Gemini nằm ở client nên phải khoá HTTP referrer trong Google AI Studio. Gemini báo 403 thì gần như
-            chắc là do referrer chưa được cho phép, không phải key sai.
-          </p>
-          <div>
-            <button type="button" className="btn btn-primary" onClick={() => onSaveSettings(form)}>
-              Lưu cài đặt
-            </button>
-          </div>
-        </section>
-      )}
-
-      <div
-        className={`${s.drop}${dragOver ? ` ${s.dropActive}` : ''}`}
-        role="button"
-        tabIndex={0}
-        aria-label="Thả 1–5 ảnh hoặc bấm để chọn"
-        onClick={() => fileInputRef.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            fileInputRef.current?.click();
-          }
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          handleFiles(e.dataTransfer.files);
-        }}
-      >
-        <p className={s.dropTitle}>Thả 1–5 ảnh vào đây</p>
-        <p className={s.dropSub}>hoặc bấm để chọn từ máy · trên Android có thể share thẳng vào app</p>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(e) => {
-            handleFiles(e.target.files);
-            e.target.value = '';
-          }}
-        />
-      </div>
-
-      {!auth && (
-        <p className={s.offline}>
-          Chưa kết nối Pinterest — vẫn soạn nháp và copy nội dung để đăng tay được.
-        </p>
-      )}
-
-      <h2 className={s.sectionTitle}>Nháp ({pending.length})</h2>
-      {pending.length === 0 ? (
-        <p className={s.empty}>Chưa có bản nháp nào. Thả ảnh vào để bắt đầu.</p>
-      ) : (
-        <div className={s.cards}>{pending.map(renderCard)}</div>
-      )}
-
-      {published.length > 0 && (
-        <>
-          <h2 className={s.sectionTitle}>Đã đăng ({published.length})</h2>
-          <div className={s.cards}>{published.map(renderCard)}</div>
-        </>
-      )}
-    </div>
-  );
-
-  function renderCard(d: Draft) {
-    return (
-      <article key={d.id} className={s.card}>
-        {d.images[0] ? (
-          <BlobImg blob={d.images[0].blob} alt={d.altText || d.title || 'Ảnh nháp'} className={s.thumb} />
-        ) : (
-          <div className={s.thumbEmpty}>—</div>
-        )}
-        <div className={s.cardBody}>
-          <p className={s.cardTitle}>{d.title || '(chưa có tiêu đề)'}</p>
-          <p className={s.cardMeta}>
-            <span>{d.images.length} ảnh</span>
-            <span>·</span>
-            <span>{timeFmt.format(d.updatedAt)}</span>
-          </p>
-        </div>
-        <div className={s.cardActions}>
-          <button type="button" className="btn" onClick={() => onOpenDraft(d.id)}>
-            Mở
-          </button>
-          {d.publishedPinId && (
-            <a
-              className="btn btn-ghost"
-              href={`https://www.pinterest.com/pin/${d.publishedPinId}/`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Mở pin ↗
-            </a>
-          )}
-          <button type="button" className="btn btn-ghost" onClick={() => void copy(d)}>
-            Copy nội dung
+    <>
+      <div className={s.rowhead}>
+        <div className={s.tabs} role="tablist">
+          <button
+            role="tab"
+            aria-selected={tab === 'draft'}
+            className={tab === 'draft' ? s.isOn : ''}
+            onClick={() => setTab('draft')}
+          >
+            Bản nháp <span className={s.count}>{drafts.length}</span>
           </button>
           <button
-            type="button"
-            className="btn btn-danger"
-            onClick={() => {
-              if (window.confirm(d.publishedPinId ? 'Xoá bản ghi này? (Pin trên Pinterest không bị xoá)' : 'Xoá bản nháp này?'))
-                onDeleteDraft(d.id);
-            }}
+            role="tab"
+            aria-selected={tab === 'sent'}
+            className={tab === 'sent' ? s.isOn : ''}
+            onClick={() => setTab('sent')}
           >
-            Xoá
+            Đã đăng <span className={s.count}>{published.length}</span>
           </button>
         </div>
-      </article>
-    );
-  }
+        <button type="button" className="btn btn-primary" onClick={onNew}>
+          <Plus size={15} /> Post mới
+        </button>
+      </div>
+
+      {shown.length === 0 ? (
+        <div className={s.empty}>
+          <ImageIcon size={22} />
+          <p>
+            {tab === 'draft'
+              ? `Chưa có bản nháp nào. Thả tối đa ${MAX_IMAGES} ảnh vào một post, Gemini sẽ viết title và description.`
+              : 'Chưa đăng pin nào. Pin sau khi đăng sẽ chuyển sang đây.'}
+          </p>
+        </div>
+      ) : (
+        <ul className={s.list}>
+          {shown.map((p) => {
+            const sending = sendingIds.has(p.id);
+            return (
+              <li key={p.id} className={`${s.card}${p.publishedPinId ? ` ${s.isSent}` : ''}`}>
+                <div
+                  className={s.clickable}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Mở "${p.title || 'bản nháp'}"`}
+                  onClick={() => onOpen(p.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpen(p.id);
+                    }
+                  }}
+                >
+                  <div className="strip">
+                    {p.images.map((img, i) => (
+                      <BlobImg key={img.id} blob={img.blob} alt={`Ảnh ${i + 1}`} />
+                    ))}
+                  </div>
+                  <div className={s.cardbody}>
+                    <span className={s.board}>
+                      {p.boardName || '(chưa có board)'}
+                      {p.isNewBoard && ' · mới'}
+                    </span>
+                    <h3>{p.title || '(chưa có tiêu đề)'}</h3>
+                    <p className={s.desc}>{p.description}</p>
+                    {p.publishedPinId && (
+                      <p className={s.pinid}>
+                        <span className={s.vis}>201</span>
+                        <a
+                          href={`https://www.pinterest.com/pin/${p.publishedPinId}/`}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          pin {p.publishedPinId}
+                        </a>
+                        {p.publishedAt ? ` · ${timeFmt.format(p.publishedAt)}` : ''}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className={s.cardfoot}>
+                  <span className={s.footleft}>
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      aria-label={p.publishedPinId ? 'Bỏ khỏi danh sách' : 'Xoá bản nháp'}
+                      onClick={() => onDelete(p)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      aria-label="Copy nội dung để đăng tay"
+                      title="Copy nội dung"
+                      onClick={() => onCopy(p)}
+                    >
+                      <Copy size={14} />
+                    </button>
+                  </span>
+                  {p.publishedPinId ? (
+                    <span className={s.sentmark}>
+                      <Check size={14} /> Đã đăng
+                    </span>
+                  ) : (
+                    <button type="button" className="btn btn-primary" disabled={sending} onClick={() => onSubmit(p)}>
+                      {sending ? <Loader2 size={14} className="spin" /> : <Send size={14} />}
+                      {sending ? 'Đang đăng…' : 'Đăng pin này'}
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
 }
